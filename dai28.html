@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>取引メッセージ生成</title>
+<style>
+body {
+  font-family: sans-serif;
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+input, textarea, button {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 14px;
+}
+textarea {
+  height: 180px;
+  white-space: pre-wrap;
+}
+.block { margin-bottom: 30px; }
+</style>
+</head>
+<body>
+
+<h1>取引メッセージ生成（Excel完全一致）</h1>
+
+<div class="block">
+購入レート C4（円/$）
+<input id="c4" type="number" step="0.01">
+
+売却レート C5（円/$）
+<input id="c5" type="number" step="0.01">
+
+ドル金額 E3
+<input id="e3" type="number">
+</div>
+
+<div class="block">
+<h3>D7</h3>
+<textarea id="d7"></textarea>
+<button onclick="copyText('d7')">コピー</button>
+</div>
+
+<div class="block">
+<h3>D10</h3>
+<textarea id="d10"></textarea>
+<button onclick="copyText('d10')">コピー</button>
+</div>
+
+<div class="block">
+<h3>H7</h3>
+<textarea id="h7"></textarea>
+<button onclick="copyText('h7')">コピー</button>
+</div>
+
+<div class="block">
+<h3>G13</h3>
+<textarea id="g13"></textarea>
+<button onclick="copyText('g13')">コピー</button>
+</div>
+
+<script>
+function yen(n) {
+  return Math.round(n).toLocaleString();
+}
+
+function recalc() {
+  const C4 = Number(c4.value);
+  const C5 = Number(c5.value);
+  const E3 = Number(e3.value);
+  if (!C4 || !C5 || !E3) return;
+
+  // レートを先に丸める
+  const purchaseRate = Math.ceil(C4);
+  const sellRate = Math.floor(C5);
+
+  // H3
+  let H3;
+  if (E3 <= 20) H3 = 650;
+  else if (E3 <= 50) H3 = 650;
+  else if (E3 <= 100) H3 = Math.ceil(purchaseRate * E3 * 0.04);
+  else if (E3 <= 200) H3 = Math.ceil(purchaseRate * E3 * 0.035);
+  else if (E3 <= 500) H3 = Math.ceil(purchaseRate * E3 * 0.03);
+  else H3 = Math.ceil(purchaseRate * E3 * 0.02);
+
+  const G3 = purchaseRate * E3 + H3;
+  const F3 = sellRate * E3;
+  const I3 = G3 - F3;
+
+  d7.value =
+`購入希望額：$${E3}
+
+今回の取引にはこちらのレート(${purchaseRate}円/$)を採用し、こちらのポスト${
+E3 > 50
+? "(https://x.com/poker_Dai28N/status/1840200959567507555)"
+: "(https://x.com/poker_dai28n/status/1914981654034334056?s=46)"
+}記載の料金を上乗せして頂戴する形になります！
+
+${purchaseRate}×${E3} + ${yen(H3)}
+= ${yen(G3)}円 (レート小数点以下切り上げ)
+
+となります！以上の金額で取引進めさせていただいてよろしいでしょうか？
+
+なお、今回の金額のうち、${yen(I3)}円を
+【料金①】とし、
+
+${yen(F3)}円を
+【料金②】と分けさせていただきます。
+
+⚠️警察庁・消費者庁により国内からオンラインカジノサイトへの接続し賭博を行うことは禁止されています！購入されたKKドルの日本国内での利用はご遠慮ください！
+
+以上に同意いただけましたら、同意の旨をお伝えください。`;
+
+  d10.value =
+`売却額：$${E3}
+
+今回の取引には現在の為替レート(${sellRate}円/$)を採用します！
+
+${sellRate}×${E3}
+= ${yen(F3)}円 (レート小数点以下切り捨て)
+
+となります！以上の金額を送付させていただきます！`;
+
+  h7.value =
+`次に今回の【料金②】の請求リンクを送信いたします！
+トラブル防止のため、送信された直後すぐにお支払いしていただくのと、念のため送付の様子は画面録画をしておいてください。こちらは「送金した、されてない」等のトラブルが発生した際に使用すべきものですのでよろしくお願いします！
+
+取引でトラブルが発生した場合につきましては、私たちは責任は負わず、返金処理を行うことはできませんのでご了承ください。こちらもマネーライトでの送付はお断りしております。
+また、取引には今ここでやりとりしているお客様のPayPayアカウントからの送付のみ有効です。別のアカウントからのお支払いに関しましては無効とし、返金処理も一切行いませんのでご了承ください。
+
+それでは上記に同意し、準備ができましたら
+【準備ができました】
+とお声がけください。
+それ以降支払いが終わるまではアプリを閉じるなどの行為はお控えください。
+
+支払いが終わりましたら
+【支払いが終わりました】
+とお声がけください。`;
+
+  g13.value =
+`それでは【料金①】と【料金②】を合わせた【${yen(G3)}円】をまとめてこちらへ送付していただきます！
+こちらライト残高での送付やリンクなどを利用した送付はお断りしております。もしも以上守らずに送付してしまった場合はドルの送付や返金等行えませんので、十分に気をつけてください！
+以上に同意しましたら送付お願いします！`;
+}
+
+function copyText(id) {
+  navigator.clipboard.writeText(document.getElementById(id).value);
+}
+
+c4.oninput = c5.oninput = e3.oninput = recalc;
+</script>
+
+</body>
+</html>
